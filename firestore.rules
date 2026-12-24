@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Kullanıcının oturum açmış olup olmadığını kontrol eden yardımcı fonksiyon.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Kullanıcı profilleri koleksiyonu (users/{userId}).
+    // Giriş yapmış herkes arkadaş kodu araması için profilleri okuyabilir;
+    // ancak her kullanıcı yalnızca kendi profil dokümanını yazabilir.
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Görevler koleksiyonu (todos/{todoId}).
+    // Kullanıcı yalnızca userId alanı kendi kimliğiyle eşleşen görevleri
+    // okuyabilir, güncelleyebilir ve silebilir. Yeni görev oluştururken de
+    // userId alanının kullanıcının kendi kimliği olması zorunludur.
+    match /todos/{todoId} {
+      allow read, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+    }
+
+    // Yukarıda tanımlanmayan tüm diğer koleksiyon ve dokümanlara erişimi kapat.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

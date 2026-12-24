@@ -197,9 +197,15 @@ interface stays readable and the game rules live in one place.
 
 ## Security
 
-Access to the database is controlled by Firestore security rules: every user can
-read and write only their own tasks. Firebase configuration values are supplied
-through environment variables and are never committed to this repository.
+Access to the database is controlled by the Firestore security rules defined in
+[`firestore.rules`](firestore.rules) at the root of the repository: signed-in
+users can read user profiles (for friend-code lookup) and write only their own
+profile document, while tasks can be read, created, updated, and deleted only
+by the user matching the task's `userId` field. These rules are published to
+the live database from the Firebase Console under **Firestore Database → Rules**.
+
+Firebase configuration values are supplied through environment variables and
+are never committed to this repository.
 
 ---
 

@@ -186,6 +186,8 @@ the screen.
 Firestore security rules are the only access control, since the client is
 public by nature. Every user document is writable only by its owner, and every
 task is readable and writable only by the account named in its `userId` field.
+The full rule set is version-controlled in `firestore.rules` at the repository
+root and published through the Firebase Console under **Firestore Database → Rules**.
 Firebase configuration values are supplied to the build through environment
 variables and are listed in `.env.example` without values.
 
