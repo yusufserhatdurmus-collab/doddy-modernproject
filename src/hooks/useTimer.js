@@ -4,6 +4,7 @@
 import { useState, useEffect } from 'react';
 import { updateDoc, doc } from 'firebase/firestore';
 import { db } from '../firebase';
+import { addXp } from '../utils/xpUtils';
 
 export const useTimer = ({
   user, xp, setXp, level, setLevel, trophies, setTrophies,
@@ -12,30 +13,34 @@ export const useTimer = ({
   const [isTimerActive, setIsTimerActive] = useState(false);
 
   useEffect(() => {
-    let interval = null;
+    if (!isTimerActive) return;
 
-    if (isTimerActive && timeLeft > 0) {
-      interval = setInterval(() => setTimeLeft((prev) => prev - 1), 1000);
-    } else if (timeLeft === 0 && isTimerActive) {
-      setIsTimerActive(false);
-      clearInterval(interval);
+    // Her saniye geri sayar; süre dolduğunda XP ve kupa ödülünü verir.
+    const timeout = setTimeout(() => {
+      if (timeLeft <= 1) {
+        setIsTimerActive(false);
 
-      let newXp = xp + 25;
-      let newLevel = level;
-      const newTrophies = trophies + 5;
-      if (newXp >= 250) { newLevel += 1; newXp -= 250; }
+        const { xp: newXp, level: newLevel } = addXp(xp, level, 25);
+        const newTrophies = trophies + 5;
 
-      setXp(newXp); setLevel(newLevel); setTrophies(newTrophies);
-      if (user) {
-        updateDoc(doc(db, 'users', user.uid), { xp: newXp, level: newLevel, trophies: newTrophies })
-          .catch((err) => console.error(err));
+        setXp(newXp);
+        setLevel(newLevel);
+        setTrophies(newTrophies);
+
+        if (user) {
+          updateDoc(doc(db, 'users', user.uid), { xp: newXp, level: newLevel, trophies: newTrophies })
+            .catch((err) => console.error(err));
+        }
+
+        alert('Odaklanma süresi tamamlandı! +25 XP ve +5 Kupa kazandın.');
+        setTimeLeft(25 * 60);
+      } else {
+        setTimeLeft(timeLeft - 1);
       }
-      alert('Odaklanma süresi tamamlandı! +25 XP ve +5 Kupa kazandın.');
-      setTimeLeft(25 * 60);
-    }
+    }, 1000);
 
-    return () => clearInterval(interval);
-  }, [isTimerActive, timeLeft, xp, level, trophies, user]);
+    return () => clearTimeout(timeout);
+  }, [isTimerActive, timeLeft, xp, level, trophies, user, setXp, setLevel, setTrophies]);
 
   const formatTime = (seconds) => {
     const m = Math.floor(seconds / 60).toString().padStart(2, '0');

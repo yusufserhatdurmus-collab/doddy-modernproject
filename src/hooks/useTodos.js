@@ -5,6 +5,7 @@
 import { doc, setDoc, updateDoc, deleteDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import { getColorByPriority } from '../utils/petUtils';
+import { getXpByPriority, getTrophiesByPriority, addXp, removeXp } from '../utils/xpUtils';
 
 export const useTodos = ({
   user,
@@ -42,30 +43,28 @@ export const useTodos = ({
     setPriority('Sıradan');
   };
 
-  // Tamamlandı toggle + XP/kupa hesabı 
+  // Tamamlandı toggle + XP/kupa hesabı
   const toggleComplete = async (id) => {
     const todo = todos.find((t) => t.id === id);
     if (!todo) return;
 
-    let xpGain = 10;
-    if (todo.priority === 'Önemli') xpGain = 15;
-    if (todo.priority === 'Destansı') xpGain = 25;
+    const xpGain = getXpByPriority(todo.priority);
+    const trophyGain = getTrophiesByPriority(todo.priority);
 
-    const trofeGain = todo.priority === 'Destansı' ? 5 : todo.priority === 'Önemli' ? 3 : 2;
-
-    let newXp = xp;
-    let newLevel = level;
-    let newTrophies = trophies;
+    let newXp;
+    let newLevel;
+    let newTrophies;
 
     if (!todo.completed) {
-      newXp += xpGain;
-      newTrophies += trofeGain;
-      if (newXp >= 250) { newLevel += 1; newXp -= 250; }
+      const updated = addXp(xp, level, xpGain);
+      newXp = updated.xp;
+      newLevel = updated.level;
+      newTrophies = trophies + trophyGain;
     } else {
-      newXp -= xpGain;
-      newTrophies = Math.max(0, newTrophies - trofeGain);
-      if (newXp < 0 && newLevel > 1) { newLevel -= 1; newXp += 250; }
-      else if (newXp < 0) newXp = 0;
+      const updated = removeXp(xp, level, xpGain);
+      newXp = updated.xp;
+      newLevel = updated.level;
+      newTrophies = Math.max(0, trophies - trophyGain);
     }
 
     await updateDoc(doc(db, 'todos', id), { completed: !todo.completed });
